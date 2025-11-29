@@ -1,0 +1,6 @@
+body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0; }
+.page { display: flex; min-height: 100vh; }
+.sidebar { width: 220px; background: #f8f9fa; padding: 20px; }
+main { flex: 1; }
+.top-row { background: #343a40; color: white; padding: 10px; }
+.content { padding: 20px; }

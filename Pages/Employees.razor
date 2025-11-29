@@ -1,0 +1,111 @@
+@page "/employees"
+@using BlazorServerApp.Models
+@using BlazorServerApp.Data
+@inject ApplicationDbContext Db
+
+<h1>Employees</h1>
+
+<div class="mb-3">
+    <button class="btn btn-success" @onclick="NewEmployee">New Employee</button>
+</div>
+
+@if (editingEmployee != null)
+{
+    <EditForm Model="editingEmployee" OnValidSubmit="SaveEmployee">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-2">
+            <label>First name</label>
+            <InputText class="form-control" @bind-Value="editingEmployee.FirstName" />
+        </div>
+        <div class="mb-2">
+            <label>Last name</label>
+            <InputText class="form-control" @bind-Value="editingEmployee.LastName" />
+        </div>
+        <div class="mb-2">
+            <label>Email</label>
+            <InputText class="form-control" @bind-Value="editingEmployee.Email" />
+        </div>
+        <div class="mb-2">
+            <label>Title</label>
+            <InputText class="form-control" @bind-Value="editingEmployee.Title" />
+        </div>
+
+        <button class="btn btn-primary" type="submit">Save</button>
+        <button type="button" class="btn btn-secondary" @onclick="CancelEdit">Cancel</button>
+    </EditForm>
+}
+
+<table class="table">
+    <thead><tr><th>Id</th><th>Name</th><th>Email</th><th>Title</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var emp in employees)
+        {
+            <tr>
+                <td>@emp.Id</td>
+                <td>@emp.FirstName @emp.LastName</td>
+                <td>@emp.Email</td>
+                <td>@emp.Title</td>
+                <td>
+                    <button class="btn btn-sm btn-primary" @onclick="() => Edit(emp.Id)">Edit</button>
+                    <button class="btn btn-sm btn-danger" @onclick="() => Delete(emp.Id)">Delete</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<Employee> employees = new();
+    private Employee? editingEmployee;
+
+    protected override async Task OnInitializedAsync()
+    {
+        employees = await Db.Employees.AsNoTracking().OrderBy(e => e.Id).ToListAsync();
+    }
+
+    private void NewEmployee()
+    {
+        editingEmployee = new Employee();
+    }
+
+    private async Task SaveEmployee()
+    {
+        if (editingEmployee == null) return;
+        if (editingEmployee.Id == 0)
+        {
+            Db.Employees.Add(editingEmployee);
+        }
+        else
+        {
+            Db.Employees.Update(editingEmployee);
+        }
+        await Db.SaveChangesAsync();
+        editingEmployee = null;
+        employees = await Db.Employees.AsNoTracking().OrderBy(e => e.Id).ToListAsync();
+        StateHasChanged();
+    }
+
+    private async Task Edit(int id)
+    {
+        editingEmployee = await Db.Employees.FindAsync(id);
+    }
+
+    private async Task Delete(int id)
+    {
+        var emp = await Db.Employees.FindAsync(id);
+        if (emp != null)
+        {
+            Db.Employees.Remove(emp);
+            await Db.SaveChangesAsync();
+            employees = await Db.Employees.AsNoTracking().OrderBy(e => e.Id).ToListAsync();
+            StateHasChanged();
+        }
+    }
+
+    private void CancelEdit()
+    {
+        editingEmployee = null;
+    }
+}
